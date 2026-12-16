@@ -14,6 +14,7 @@ up:
 	go get -u -t ./...
 	go mod tidy
 	go mod verify
+	govulncheck ./...
 up-ci:
 	prek update
 	pindock run --update
