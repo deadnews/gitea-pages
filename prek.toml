@@ -17,21 +17,21 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/rbubley/mirrors-prettier"
-rev = "c035d5c3fc2ce295b961030061d09de67d9203dc" # frozen: v3.10.1
+rev = "95bfc3e4fe1aaeb838617a6f0c949684b2b84e91" # frozen: v3.10.3
 hooks = [
   { id = "prettier" },
 ]
 
 [[repos]]
 repo = "https://github.com/crate-ci/typos"
-rev = "276087d9a4f06398b3e04825487805e2d7375888" # frozen: v1.52.2
+rev = "530a344fe896d73d3051f14d9985d10463c95fba" # frozen: v1.53.0
 hooks = [
   { id = "typos" },
 ]
 
 [[repos]]
 repo = "https://github.com/python-jsonschema/check-jsonschema"
-rev = "a76b92851fc9eede9f9bc4073eb55202f34eb0df" # frozen: 0.39.0
+rev = "5cd68003238a7d47422b94d96a5fa492667cc92c" # frozen: 0.40.0
 hooks = [
   { id = "check-github-workflows" },
   { id = "check-renovate" },
@@ -46,7 +46,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/zizmorcore/zizmor-pre-commit"
-rev = "06a39750ec31860bb44f2acf67182c40016cd1e7" # frozen: v1.32.0
+rev = "c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8" # frozen: v1.33.1
 hooks = [
   { id = "zizmor", args = ["--fix=safe"] },
 ]
@@ -60,14 +60,14 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/golangci/golangci-lint"
-rev = "25c5369a93aacb8cccea0d46e1569ca4a194564d" # frozen: v2.15.0
+rev = "4142a21e995c290ebc506d2009f7d12be660f01d" # frozen: v2.16.0
 hooks = [
   { id = "golangci-lint-full", language_version = { preference = "only-managed" } },
 ]
 
 [[repos]]
 repo = "https://github.com/aleksac/hadolint-py"
-rev = "6e7504451511eaeb62a3e7f14d63b0296cbf86eb" # frozen: v2.15.1
+rev = "f20b0ce524894ab7e0a90cbe4ffe6f3b259eb751" # frozen: v2.17.0
 hooks = [
   { id = "hadolint" },
 ]
