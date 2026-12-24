@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.1](https://github.com/deadnews/gitea-pages/compare/v1.1.0...v1.1.1) - 2026-12-24
+
+### Bug fixes
+
+- don't look for a directory after a failed fetch - ([0b755fd](https://github.com/deadnews/gitea-pages/commit/0b755fd41337aa2adce886a5743349fa923b3ca5))
+- don't serve the default branch when the pages branch is missing - ([1b2b678](https://github.com/deadnews/gitea-pages/commit/1b2b6788537a1c29dec5d71371be4c5168d67d6e))
+
+### Chores
+
+- _(git-cliff)_ simplify config - ([73a6d48](https://github.com/deadnews/gitea-pages/commit/73a6d48757d6ec2778cc712c27c300aaccdbe0db))
+- _(goreleaser)_ drop the changelog from release notes - ([2fe13fc](https://github.com/deadnews/gitea-pages/commit/2fe13fced80074f056b4e7543aaaa9fab79b0093))
+- _(make)_ run `govulncheck` after updating deps - ([a134040](https://github.com/deadnews/gitea-pages/commit/a13404010ce9dc4bd728f6bf16ec3b3626300735))
+- set `restart: no` on dev services - ([bcc69b0](https://github.com/deadnews/gitea-pages/commit/bcc69b052b127a8dde77ce5cc60e7c159275a0ea))
+
 ## [1.1.0](https://github.com/deadnews/gitea-pages/compare/v1.0.3...v1.1.0) - 2026-11-16
 
 ### Features
