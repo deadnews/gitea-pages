@@ -83,7 +83,6 @@ func (f *fakeGitea) newApp() *App {
 		GiteaServer: f.server.URL,
 		GiteaToken:  fakeToken,
 		PagesBranch: "gh-pages",
-		Addr:        ":8000",
 	})
 }
 
@@ -147,7 +146,6 @@ func TestNewServerMethodNotAllowed(t *testing.T) {
 // behavior including redirect chains that httptest.NewRecorder cannot exercise.
 func TestIntegration(t *testing.T) {
 	app := newFakeGitea(t).newApp()
-	app.config.Addr = ":0"
 	srv := httptest.NewServer(app.newServer().Handler)
 	t.Cleanup(srv.Close)
 

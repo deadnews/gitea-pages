@@ -33,20 +33,27 @@ func (app *App) handlePages(w http.ResponseWriter, r *http.Request) {
 	if isDir {
 		filePath += "index.html"
 	}
-	if content, ok := app.getFile(r.Context(), owner, repo, filePath); ok {
+	content, err := app.fetchFile(r.Context(), owner, repo, filePath)
+	if err == nil {
 		writeContent(w, filePath, content)
 		return
 	}
 
 	// Directory without trailing slash → redirect if its index.html exists.
-	if !isDir {
-		if _, ok := app.getFile(r.Context(), owner, repo, rawPath+"/index.html"); ok {
+	if !isDir && errors.Is(err, errNotFound) {
+		filePath += "/index.html"
+		_, err = app.fetchFile(r.Context(), owner, repo, filePath)
+		if err == nil {
 			dir := r.URL.EscapedPath() + "/"
 			http.Redirect(w, r, dir, http.StatusMovedPermanently) //nolint:gosec // G710
 			return
 		}
 	}
 
+	if !errors.Is(err, errNotFound) {
+		slog.Warn("Failed to fetch from Gitea",
+			"owner", owner, "repo", repo, "path", filePath, "error", err)
+	}
 	http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 }
 
@@ -59,18 +66,6 @@ func writeContent(w http.ResponseWriter, filePath string, content []byte) {
 	if _, err := w.Write(content); err != nil { //nolint:gosec // G705
 		slog.Error("Failed to write response", "error", err)
 	}
-}
-
-func (app *App) getFile(ctx context.Context, owner, repo, filePath string) ([]byte, bool) {
-	content, err := app.fetchFile(ctx, owner, repo, filePath)
-	if err != nil {
-		if !errors.Is(err, errNotFound) {
-			slog.Warn("Failed to fetch from Gitea",
-				"owner", owner, "repo", repo, "path", filePath, "error", err)
-		}
-		return nil, false
-	}
-	return content, true
 }
 
 func (app *App) fetchFile(ctx context.Context, owner, repo, filePath string) ([]byte, error) {

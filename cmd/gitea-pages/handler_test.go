@@ -153,6 +153,21 @@ func TestHandlePagesDirectoryMissSingleFetch(t *testing.T) {
 	assert.Equal(t, int32(2), fg.requests.Load())
 }
 
+func TestHandlePagesUpstreamFailureSingleFetch(t *testing.T) {
+	buf := captureLog(t)
+	fg := newFakeGitea(t)
+	app := fg.newApp()
+	app.config.GiteaToken = "wrong-token"
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/testorg/testrepo/style.css", http.NoBody)
+	rec := httptest.NewRecorder()
+	app.newServer().Handler.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusNotFound, rec.Code)
+	assert.Equal(t, int32(1), fg.requests.Load())
+	assert.Equal(t, 1, strings.Count(buf.String(), "Failed to fetch from Gitea"))
+}
+
 func TestHandlePagesDotSegments(t *testing.T) {
 	tests := []struct {
 		name string
