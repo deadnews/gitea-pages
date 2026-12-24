@@ -17,8 +17,8 @@ const fakeToken = "test-token"
 
 // fakeGitea is an in-memory Gitea API stub for tests.
 type fakeGitea struct {
-	server       *httptest.Server
-	fileRequests atomic.Int32
+	server   *httptest.Server
+	requests atomic.Int32
 }
 
 func newFakeGitea(t *testing.T) *fakeGitea {
@@ -26,7 +26,7 @@ func newFakeGitea(t *testing.T) *fakeGitea {
 
 	fg := &fakeGitea{}
 	// Keyed by "{owner}/{repo}/{ref}/{path}";
-	// an empty ref models Gitea falling back to the repository default branch.
+	// Gitea answers from the default branch for an empty or missing ref.
 	files := map[string]string{
 		"testorg/testrepo/gh-pages/index.html":        "<html>index</html>",
 		"testorg/testrepo/gh-pages/style.css":         "body {}",
@@ -36,9 +36,11 @@ func newFakeGitea(t *testing.T) *fakeGitea {
 		"testorg/testrepo/gh-pages/a b.html":          "<html>spaced</html>",
 		"testorg/testrepo/gh-pages/a?b/index.html":    "<html>query char</html>",
 		"testorg/testrepo//default-only.txt":          "default branch content",
+		"testorg/nopages/gh-pages/index.html":         "default branch content",
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fg.requests.Add(1)
 		if r.Header.Get("Authorization") != "token "+fakeToken {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -46,13 +48,19 @@ func newFakeGitea(t *testing.T) *fakeGitea {
 
 		urlPath := r.URL.Path
 
+		// GET /api/v1/repos/{owner}/{repo}/branches/{branch}
+		if urlPath == "/api/v1/repos/testorg/testrepo/branches/gh-pages" {
+			// The branch name doubles as its commit ID.
+			_, _ = w.Write([]byte(`{"commit": {"id": "gh-pages"}}`))
+			return
+		}
+
 		// GET /api/v1/repos/{owner}/{repo}/media/{filepath}?ref={ref}
 		prefix := "/api/v1/repos/"
 		if strings.HasPrefix(urlPath, prefix) {
 			rest := urlPath[len(prefix):]
 			parts := strings.SplitN(rest, "/", 4) // [owner, repo, "media", filepath]
 			if len(parts) == 4 && parts[2] == "media" {
-				fg.fileRequests.Add(1)
 				ref := r.URL.Query().Get("ref")
 				key := fmt.Sprintf("%s/%s/%s/%s", parts[0], parts[1], ref, parts[3])
 				if content, ok := files[key]; ok {

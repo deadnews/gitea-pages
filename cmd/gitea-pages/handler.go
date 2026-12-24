@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -78,12 +79,42 @@ func (app *App) fetchFile(ctx context.Context, owner, repo, filePath string) ([]
 		return nil, errNotFound
 	}
 
-	// The media endpoint resolves LFS pointers, the raw one returns them as is.
-	fileURL := fmt.Sprintf("%s/repos/%s/%s/media/%s?ref=%s", app.apiURL,
-		url.PathEscape(owner), url.PathEscape(repo), escaped,
-		url.QueryEscape(app.config.PagesBranch))
+	repoURL := app.apiURL + "/repos/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
+	commit, err := app.resolveBranch(ctx, repoURL)
+	if err != nil {
+		return nil, fmt.Errorf("resolve branch: %w", err)
+	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fileURL, http.NoBody) //nolint:gosec // G704
+	// The media endpoint resolves LFS pointers, the raw one returns them as is.
+	return app.get(ctx, repoURL+"/media/"+escaped+"?ref="+commit)
+}
+
+// resolveBranch returns the commit ID of the pages branch.
+// Gitea serves the default branch for a missing branch name, but not for a missing commit.
+func (app *App) resolveBranch(ctx context.Context, repoURL string) (string, error) {
+	name := (&url.URL{Path: app.config.PagesBranch}).EscapedPath()
+	body, err := app.get(ctx, repoURL+"/branches/"+name)
+	if err != nil {
+		return "", err
+	}
+
+	var branch struct {
+		Commit struct {
+			ID string `json:"id"`
+		} `json:"commit"`
+	}
+	if err := json.Unmarshal(body, &branch); err != nil {
+		return "", fmt.Errorf("decode response: %w", err)
+	}
+	// Gitea serves the default branch for an empty ref.
+	if branch.Commit.ID == "" {
+		return "", errors.New("no commit in response")
+	}
+	return branch.Commit.ID, nil
+}
+
+func (app *App) get(ctx context.Context, rawURL string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, http.NoBody) //nolint:gosec // G704
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}

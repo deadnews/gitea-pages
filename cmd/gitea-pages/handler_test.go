@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -92,6 +93,11 @@ func TestHandlePages(t *testing.T) {
 			wantStatus: http.StatusNotFound,
 		},
 		{
+			name:       "returns 404 for repo without pages branch",
+			path:       "/testorg/nopages/",
+			wantStatus: http.StatusNotFound,
+		},
+		{
 			name:       "serves file whose name needs escaping",
 			path:       "/testorg/testrepo/a%20b.html",
 			wantStatus: http.StatusOK,
@@ -132,8 +138,8 @@ func TestHandlePages(t *testing.T) {
 	}
 }
 
-// Directory requests that miss must 404 after a single fetch: probing
-// "{path}//index.html" could cause spurious redirects on a normalizing backend.
+// Directory requests that miss must 404 after one branch lookup and one file request:
+// probing "{path}//index.html" could cause spurious redirects on a normalizing backend.
 func TestHandlePagesDirectoryMissSingleFetch(t *testing.T) {
 	fg := newFakeGitea(t)
 	server := fg.newApp().newServer()
@@ -144,7 +150,7 @@ func TestHandlePagesDirectoryMissSingleFetch(t *testing.T) {
 	server.Handler.ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, int32(1), fg.fileRequests.Load())
+	assert.Equal(t, int32(2), fg.requests.Load())
 }
 
 func TestHandlePagesDotSegments(t *testing.T) {
@@ -168,7 +174,7 @@ func TestHandlePagesDotSegments(t *testing.T) {
 			server.Handler.ServeHTTP(rec, req)
 
 			assert.Equal(t, http.StatusNotFound, rec.Code)
-			assert.Zero(t, fg.fileRequests.Load())
+			assert.Zero(t, fg.requests.Load())
 		})
 	}
 }
@@ -177,6 +183,17 @@ func TestHandlePagesUpstreamFailure(t *testing.T) {
 	fg := newFakeGitea(t)
 	closed := httptest.NewServer(http.NotFoundHandler())
 	closed.Close()
+
+	branchStatus := func(status int) string {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.Contains(r.URL.Path, "/branches/") {
+				w.WriteHeader(status)
+			}
+			_, _ = w.Write([]byte("{}"))
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
 
 	tests := []struct {
 		name   string
@@ -191,6 +208,16 @@ func TestHandlePagesUpstreamFailure(t *testing.T) {
 		{
 			name:   "returns 404 when Gitea is unreachable",
 			server: closed.URL,
+			token:  fakeToken,
+		},
+		{
+			name:   "returns 404 when the branch lookup fails",
+			server: branchStatus(http.StatusInternalServerError),
+			token:  fakeToken,
+		},
+		{
+			name:   "returns 404 when the branch has no commit",
+			server: branchStatus(http.StatusOK),
 			token:  fakeToken,
 		},
 		{
